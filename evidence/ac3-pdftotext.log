@@ -1,0 +1,28 @@
+AC3 outward quote PDF text assertion
+pdf_file_key=sales-docs/11111111-1111-4111-8111-111111111111/quote/v1/c82fbac06ae34341a13ca419792d1427.pdf
+pdf_sha256=2ce8931cc8be52ac1edcb07720b0bbb646fbcf11d1b348e0efd019a70d12019e
+pdf_page_count=1
+pdftotext_binary=%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\poppler-26.09.0\Library\bin\pdftotext.exe
+command=%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\poppler-26.09.0\Library\bin\pdftotext.exe -enc UTF-8 -layout %PROJECT_ROOT%\var\ac3-quote.pdf -
+path_note=machine home directory abbreviated for the public repository
+exit_code=0
+stdout_bytes=1091
+stderr=
+primary_tool=pdftotext
+cross_check_tool=pymupdf
+text_chars=686
+
+pymupdf_text_chars=347
+
+forbidden_word  in_pdftotext  in_pymupdf
+底价	False	False
+让利	False	False
+审批	False	False
+
+internal_value  in_pdftotext
+10,200.00	False
+68,800.00	False
+8.5%	False
+
+expected_ok_words: 报价单, 合同总额, 12,800.00, 441,600.00
+present_ok_words: True

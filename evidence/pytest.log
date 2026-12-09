@@ -1,0 +1,13 @@
+.....................................................................    [100%]
+============================ slowest 10 durations =============================
+59.28s call     tests/test_perf.py::test_contract_render_p95_under_five_seconds
+5.74s call     tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not
+5.61s call     tests/test_render.py::test_render_quote_and_approval
+4.51s call     tests/test_quote_api.py::test_quote_pdf_endpoint
+2.77s call     tests/test_render.py::test_file_key_is_namespaced_by_org_and_version
+2.72s call     tests/test_render.py::test_render_contract_returns_three_fields
+1.68s setup    tests/test_quote_api.py::test_quote_pdf_endpoint
+1.63s call     tests/test_migration.py::test_alembic_upgrade_head_creates_table
+0.85s setup    tests/test_amount.py::test_chinese_upper_amount[0-\u96f6\u5143\u6574]
+0.76s setup    tests/test_perf.py::test_contract_render_p95_under_five_seconds
+69 passed in 89.80s (0:01:29)

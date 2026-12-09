@@ -1,0 +1,12 @@
+{
+  "case": "contract v1 context without party_b and end_date",
+  "exception": "TemplateVariableMissing",
+  "missing_keys": [
+    "party_b",
+    "end_date"
+  ],
+  "message": "template contract@1 is missing required variables: party_b, end_date",
+  "objects_before": 4,
+  "objects_after": 4,
+  "pdf_written": false
+}
