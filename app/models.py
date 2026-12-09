@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Index,
@@ -19,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from .config import ALLOWED_TEMPLATE_STATUSES, ALLOWED_TEMPLATE_TYPES
+from .config import ALLOWED_OPERATOR_ROLES, ALLOWED_TEMPLATE_STATUSES, ALLOWED_TEMPLATE_TYPES
 
 
 class Base(DeclarativeBase):
@@ -46,6 +47,7 @@ class AuditMixin:
 
 _TYPES_SQL = ", ".join(f"'{value}'" for value in ALLOWED_TEMPLATE_TYPES)
 _STATUSES_SQL = ", ".join(f"'{value}'" for value in ALLOWED_TEMPLATE_STATUSES)
+_ROLES_SQL = ", ".join(f"'{value}'" for value in ALLOWED_OPERATOR_ROLES)
 
 
 class SalesDocTemplate(Base, AuditMixin):
@@ -67,3 +69,26 @@ class SalesDocTemplate(Base, AuditMixin):
 
     def __repr__(self) -> str:  # pragma: no cover - debug helper
         return f"<SalesDocTemplate {self.template_type}@v{self.version} {self.status}>"
+
+
+class Operator(Base, AuditMixin):
+    """A back office operator allowed to read sales documents.
+
+    The identity header (X-Operator-Id) is only a transport: the row below is the
+    authority for whether the operator exists, is active and may read quotes.
+    """
+
+    __tablename__ = "operators"
+    __table_args__ = (
+        CheckConstraint(f"role in ({_ROLES_SQL})", name="ck_operators_role"),
+        UniqueConstraint("operator_id", name="uq_operators_operator_id"),
+        Index("ix_operators_role_active", "role", "active"),
+    )
+
+    operator_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default="viewer")
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    display_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+    def __repr__(self) -> str:  # pragma: no cover - debug helper
+        return f"<Operator {self.operator_id} {self.role} active={self.active}>"

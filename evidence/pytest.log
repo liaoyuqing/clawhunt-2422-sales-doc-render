@@ -1,13 +1,120 @@
-.....................................................................    [100%]
+[pytest] exit=0
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\Administrator\.venvs\hf-bgm\Scripts\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.4.2', 'pluggy': '1.7.0'}, 'Plugins': {'hypothesis': '6.170.27', 'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'timeout': '2.3.1', 'xdist': '3.6.1', 'schemathesis': '4.35.0', 'Faker': '40.69.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': 'D:\\dev\\jdk-17.0.20+8'}
+rootdir: E:\AI接单\Clawhunt-2\delivery\work\2422
+configfile: pytest.ini
+testpaths: tests
+plugins: hypothesis-6.170.27, asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, timeout-2.3.1, xdist-3.6.1, schemathesis-4.35.0, Faker-40.69.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 94 items
+
+tests/test_amount.py::test_chinese_upper_amount[0-\u96f6\u5143\u6574] PASSED [  1%]
+tests/test_amount.py::test_chinese_upper_amount[1-\u58f9\u5206] PASSED   [  2%]
+tests/test_amount.py::test_chinese_upper_amount[10-\u58f9\u89d2\u6574] PASSED [  3%]
+tests/test_amount.py::test_chinese_upper_amount[100-\u58f9\u5143\u6574] PASSED [  4%]
+tests/test_amount.py::test_chinese_upper_amount[101-\u58f9\u5143\u96f6\u58f9\u5206] PASSED [  5%]
+tests/test_amount.py::test_chinese_upper_amount[110-\u58f9\u5143\u58f9\u89d2\u6574] PASSED [  6%]
+tests/test_amount.py::test_chinese_upper_amount[111-\u58f9\u5143\u58f9\u89d2\u58f9\u5206] PASSED [  7%]
+tests/test_amount.py::test_chinese_upper_amount[1005-\u58f9\u62fe\u5143\u96f6\u4f0d\u5206] PASSED [  8%]
+tests/test_amount.py::test_chinese_upper_amount[1234-\u58f9\u62fe\u8d30\u5143\u53c1\u89d2\u8086\u5206] PASSED [  9%]
+tests/test_amount.py::test_chinese_upper_amount[10000-\u58f9\u4f70\u5143\u6574] PASSED [ 10%]
+tests/test_amount.py::test_chinese_upper_amount[12345-\u58f9\u4f70\u8d30\u62fe\u53c1\u5143\u8086\u89d2\u4f0d\u5206] PASSED [ 11%]
+tests/test_amount.py::test_chinese_upper_amount[100000-\u58f9\u4edf\u5143\u6574] PASSED [ 12%]
+tests/test_amount.py::test_chinese_upper_amount[123456-\u58f9\u4edf\u8d30\u4f70\u53c1\u62fe\u8086\u5143\u4f0d\u89d2\u9646\u5206] PASSED [ 13%]
+tests/test_amount.py::test_chinese_upper_amount[1000000-\u58f9\u4e07\u5143\u6574] PASSED [ 14%]
+tests/test_amount.py::test_chinese_upper_amount[1000001-\u58f9\u4e07\u5143\u96f6\u58f9\u5206] PASSED [ 15%]
+tests/test_amount.py::test_chinese_upper_amount[2000005-\u8d30\u4e07\u5143\u96f6\u4f0d\u5206] PASSED [ 17%]
+tests/test_amount.py::test_chinese_upper_amount[12345678-\u58f9\u62fe\u8d30\u4e07\u53c1\u4edf\u8086\u4f70\u4f0d\u62fe\u9646\u5143\u67d2\u89d2\u634c\u5206] PASSED [ 18%]
+tests/test_amount.py::test_chinese_upper_amount[100000000-\u58f9\u4f70\u4e07\u5143\u6574] PASSED [ 19%]
+tests/test_amount.py::test_chinese_upper_amount[105000000-\u58f9\u4f70\u96f6\u4f0d\u4e07\u5143\u6574] PASSED [ 20%]
+tests/test_amount.py::test_chinese_upper_amount[100000501-\u58f9\u4f70\u4e07\u96f6\u4f0d\u5143\u96f6\u58f9\u5206] PASSED [ 21%]
+tests/test_amount.py::test_chinese_upper_amount[99999999-\u7396\u62fe\u7396\u4e07\u7396\u4edf\u7396\u4f70\u7396\u62fe\u7396\u5143\u7396\u89d2\u7396\u5206] PASSED [ 22%]
+tests/test_amount.py::test_chinese_upper_amount[10000000000-\u58f9\u4ebf\u5143\u6574] PASSED [ 23%]
+tests/test_amount.py::test_chinese_upper_amount[10000000100-\u58f9\u4ebf\u96f6\u58f9\u5143\u6574] PASSED [ 24%]
+tests/test_amount.py::test_chinese_upper_amount[10500005-\u58f9\u62fe\u4e07\u4f0d\u4edf\u5143\u96f6\u4f0d\u5206] PASSED [ 25%]
+tests/test_amount.py::test_case_count_is_at_least_fifteen PASSED         [ 26%]
+tests/test_amount.py::test_format_cents_thousands[0-0.00] PASSED         [ 27%]
+tests/test_amount.py::test_format_cents_thousands[1-0.01] PASSED         [ 28%]
+tests/test_amount.py::test_format_cents_thousands[10-0.10] PASSED        [ 29%]
+tests/test_amount.py::test_format_cents_thousands[100-1.00] PASSED       [ 30%]
+tests/test_amount.py::test_format_cents_thousands[999-9.99] PASSED       [ 31%]
+tests/test_amount.py::test_format_cents_thousands[1234567-12,345.67] PASSED [ 32%]
+tests/test_amount.py::test_format_cents_thousands[44160000-441,600.00] PASSED [ 34%]
+tests/test_amount.py::test_format_cents_without_separator PASSED         [ 35%]
+tests/test_amount.py::test_negative_amounts_rejected[-1] PASSED          [ 36%]
+tests/test_amount.py::test_negative_amounts_rejected[-100] PASSED        [ 37%]
+tests/test_amount.py::test_non_integer_amounts_rejected[1.5] PASSED      [ 38%]
+tests/test_amount.py::test_non_integer_amounts_rejected[100] PASSED      [ 39%]
+tests/test_amount.py::test_non_integer_amounts_rejected[True] PASSED     [ 40%]
+tests/test_migration.py::test_alembic_upgrade_head_creates_table PASSED  [ 41%]
+tests/test_models.py::test_table_has_unified_columns PASSED              [ 42%]
+tests/test_models.py::test_table_constraints PASSED                      [ 43%]
+tests/test_models.py::test_check_constraint_rejects_unknown_type PASSED  [ 44%]
+tests/test_models.py::test_check_constraint_rejects_unknown_status PASSED [ 45%]
+tests/test_models.py::test_soft_delete_column_is_nullable PASSED         [ 46%]
+tests/test_operator_auth.py::test_missing_identity_is_401 PASSED         [ 47%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[] PASSED     [ 48%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[   ] PASSED  [ 50%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[Bad-Id] PASSED [ 51%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[ab] PASSED   [ 52%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[has space] PASSED [ 53%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] PASSED [ 54%]
+tests/test_operator_auth.py::test_malformed_identity_is_401[sales.01] PASSED [ 55%]
+tests/test_operator_auth.py::test_unknown_operator_is_403 PASSED         [ 56%]
+tests/test_operator_auth.py::test_disabled_operator_is_403 PASSED        [ 57%]
+tests/test_operator_auth.py::test_viewer_role_is_403 PASSED              [ 58%]
+tests/test_operator_auth.py::test_sales_may_not_read_another_operators_quote PASSED [ 59%]
+tests/test_operator_auth.py::test_sales_lead_may_read_any_quote_in_the_org PASSED [ 60%]
+tests/test_operator_auth.py::test_owner_may_read_own_quote PASSED        [ 61%]
+tests/test_operator_auth.py::test_invalid_quote_id_is_422[Q-2026-0001!] PASSED [ 62%]
+tests/test_operator_auth.py::test_invalid_quote_id_is_422[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 63%]
+tests/test_operator_auth.py::test_invalid_quote_id_is_422[quote%20id] PASSED [ 64%]
+tests/test_operator_auth.py::test_invalid_quote_id_is_422[Q;DROP] PASSED [ 65%]
+tests/test_operator_auth.py::test_invalid_template_version_query_is_422 PASSED [ 67%]
+tests/test_operator_auth.py::test_trusted_header_can_be_switched_off PASSED [ 68%]
+tests/test_operator_auth.py::test_document_endpoint_requires_identity_and_server_generated_keys PASSED [ 69%]
+tests/test_operator_auth.py::test_quote_access_checks_role_before_ownership PASSED [ 70%]
+tests/test_operator_auth.py::test_document_key_must_be_server_generated PASSED [ 71%]
+tests/test_perf.py::test_contract_render_p95_under_five_seconds PASSED   [ 72%]
+tests/test_quote_api.py::test_quote_pdf_endpoint PASSED                  [ 73%]
+tests/test_quote_api.py::test_quote_pdf_contains_only_allow_listed_fields PASSED [ 74%]
+tests/test_quote_api.py::test_unknown_quote_returns_404 PASSED           [ 75%]
+tests/test_quote_api.py::test_healthz PASSED                             [ 76%]
+tests/test_render.py::test_render_contract_returns_three_fields PASSED   [ 77%]
+tests/test_render.py::test_render_quote_and_approval PASSED              [ 78%]
+tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not PASSED [ 79%]
+tests/test_render.py::test_file_key_is_namespaced_by_org_and_version PASSED [ 80%]
+tests/test_render.py::test_missing_variables_raise_before_any_conversion PASSED [ 81%]
+tests/test_render.py::test_unknown_version_raises_template_not_found PASSED [ 82%]
+tests/test_render.py::test_unknown_type_is_rejected PASSED               [ 84%]
+tests/test_render.py::test_out_of_range_version_is_rejected PASSED       [ 85%]
+tests/test_render.py::test_context_must_be_an_object_with_safe_keys PASSED [ 86%]
+tests/test_storage.py::test_local_store_roundtrip PASSED                 [ 87%]
+tests/test_storage.py::test_local_store_rejects_traversal PASSED         [ 88%]
+tests/test_storage.py::test_local_store_missing_key PASSED               [ 89%]
+tests/test_storage.py::test_s3_backend_requires_environment_credentials PASSED [ 90%]
+tests/test_storage.py::test_unknown_backend_is_rejected PASSED           [ 91%]
+tests/test_storage.py::test_build_store_reads_environment PASSED         [ 92%]
+tests/test_validation.py::test_two_missing_keys_are_both_listed PASSED   [ 93%]
+tests/test_validation.py::test_all_missing_keys_reported_at_once PASSED  [ 94%]
+tests/test_validation.py::test_nested_array_items_report_all_missing_keys PASSED [ 95%]
+tests/test_validation.py::test_wrong_type_is_a_validation_error PASSED   [ 96%]
+tests/test_validation.py::test_invalid_enum_is_a_validation_error PASSED [ 97%]
+tests/test_validation.py::test_additional_properties_can_be_forbidden PASSED [ 98%]
+tests/test_validation.py::test_valid_context_passes PASSED               [100%]
+
 ============================ slowest 10 durations =============================
-59.28s call     tests/test_perf.py::test_contract_render_p95_under_five_seconds
-5.74s call     tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not
-5.61s call     tests/test_render.py::test_render_quote_and_approval
-4.51s call     tests/test_quote_api.py::test_quote_pdf_endpoint
-2.77s call     tests/test_render.py::test_file_key_is_namespaced_by_org_and_version
-2.72s call     tests/test_render.py::test_render_contract_returns_three_fields
-1.68s setup    tests/test_quote_api.py::test_quote_pdf_endpoint
-1.63s call     tests/test_migration.py::test_alembic_upgrade_head_creates_table
-0.85s setup    tests/test_amount.py::test_chinese_upper_amount[0-\u96f6\u5143\u6574]
-0.76s setup    tests/test_perf.py::test_contract_render_p95_under_five_seconds
-69 passed in 89.80s (0:01:29)
+47.85s call     tests/test_perf.py::test_contract_render_p95_under_five_seconds
+4.88s call     tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not
+4.81s call     tests/test_render.py::test_render_quote_and_approval
+3.02s call     tests/test_operator_auth.py::test_sales_lead_may_read_any_quote_in_the_org
+2.71s call     tests/test_quote_api.py::test_quote_pdf_endpoint
+2.50s call     tests/test_render.py::test_render_contract_returns_three_fields
+2.40s call     tests/test_operator_auth.py::test_owner_may_read_own_quote
+2.15s call     tests/test_render.py::test_file_key_is_namespaced_by_org_and_version
+1.83s call     tests/test_migration.py::test_alembic_upgrade_head_creates_table
+0.69s setup    tests/test_operator_auth.py::test_missing_identity_is_401
+======================== 94 passed in 77.42s (0:01:17) ========================

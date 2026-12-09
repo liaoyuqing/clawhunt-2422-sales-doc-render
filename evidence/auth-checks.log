@@ -1,0 +1,23 @@
+SEC operator identity / authorisation / input validation checks
+transport: HTTP via fastapi.testclient.TestClient
+header: X-Operator-Id (production: gateway injects a signed identity)
+
+case	status_expected	status_actual	detail
+missing_identity_401	401	401	identity=(absent) body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator identity header is missing or malformed"}
+malformed_identity_401	401	401	identity=Bad-Id body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator identity header is missing or malformed"}
+unknown_operator_403	403	403	identity=sales_99 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is not provisioned"}
+disabled_operator_403	403	403	identity=sales_09 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is disabled"}
+viewer_role_403	403	403	identity=auditor_01 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator role 'viewer' may not read sales documents"}
+cross_owner_403	403	403	identity=sales_02 body={"code":"E_OPERATOR_FORBIDDEN","message":"quote belongs to another sales operator"}
+owner_200	200	200	identity=sales_01 body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
+lead_any_200	200	200	identity=sales_lead_01 body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
+invalid_quote_id_422	422	422	identity=sales_01 body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
+invalid_quote_id_length_422	422	422	identity=sales_01 body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
+invalid_template_version_422	422	422	identity=sales_01 body={"detail":[{"type":"greater_than_equal","loc":["query","template_version"],"msg":"Input should be greater than or equal 
+document_key_traversal_403	403/404/422	404	identity=sales_01 body={"detail":"Not Found"}
+document_key_foreign_org_403	403	403	identity=sales_01 body={"code":"E_OPERATOR_FORBIDDEN","message":"document belongs to another organisation"}
+template_type_whitelist_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["template_type must be one of ['
+template_version_range_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["template_version must be an int
+context_not_object_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["context must be a JSON object"]
+context_key_pattern_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["BadKey: context key must match 
+trust_switch_off_401	401	401	{"code":"E_OPERATOR_UNAUTHENTICATED","message":"header based operator identity is disabled (APP_TRUS

@@ -36,6 +36,11 @@ def test_alembic_upgrade_head_creates_table(tmp_path) -> None:
     indexes = {index["name"] for index in inspector.get_indexes("sales_doc_templates")}
     assert "ix_sales_doc_templates_type_status" in indexes
 
+    # 0002 adds the operator directory used for authentication / authorisation.
+    assert "operators" in inspector.get_table_names()
+    operator_columns = {column["name"] for column in inspector.get_columns("operators")}
+    assert {"operator_id", "role", "active", "org_id", "created_at", "deleted_at"} <= operator_columns
+
     # The migration is idempotent: a second upgrade is a no-op.
     again = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],

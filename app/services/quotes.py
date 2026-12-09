@@ -46,6 +46,7 @@ class Quote:
     contract_total_cents: int
     deposit_cents: int
     currency: str = "CNY"
+    owner_operator_id: str = "sales_01"
     # --- internal fields: never rendered into the outward facing PDF ---
     floor_price_cents: int = 0
     discount_rate_bps: int = 0
@@ -70,6 +71,7 @@ FICTIONAL_QUOTES: dict[str, Quote] = {
         free_months=2,
         contract_total_cents=44_160_000,
         deposit_cents=2_560_000,
+        owner_operator_id="sales_01",
         floor_price_cents=1_020_000,
         discount_rate_bps=850,
         approval_note="底价 10,200.00 元/月，已让利 8.5%，需招商总监审批。",
@@ -90,6 +92,7 @@ FICTIONAL_QUOTES: dict[str, Quote] = {
         free_months=3,
         contract_total_cents=40_320_000,
         deposit_cents=1_760_000,
+        owner_operator_id="sales_01",
         floor_price_cents=720_000,
         discount_rate_bps=600,
         approval_note="底价 7,200.00 元/月，让利 6%，已走审批流。",
@@ -109,6 +112,7 @@ FICTIONAL_QUOTES: dict[str, Quote] = {
         free_months=6,
         contract_total_cents=528_000_000,
         deposit_cents=17_600_000,
+        owner_operator_id="sales_02",
         floor_price_cents=7_400_000,
         discount_rate_bps=1100,
         approval_note="底价 74,000.00 元/月，让利 11%，需董事会审批。",

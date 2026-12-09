@@ -1,20 +1,33 @@
-PostgreSQL 16 migration verification
-server_version: PostgreSQL 16.16 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 12.3.0 20230508 (Anolis OS 12.3.0-15), 64-bit
-pgvector: 0.8.7
-schema: clawhunt_2422
-alembic exit: 0
-pytest exit: 0
+PG: PostgreSQL 16.16 / pgvector 0.8.7 / schema clawhunt_2422
 
-sales_doc_templates columns:
-  id | uuid | NO
-  org_id | uuid | NO
-  site_id | uuid | YES
-  type | character varying | NO
-  version | integer | NO
-  status | character varying | NO
-  file_key | character varying | NO
-  variables_schema | json | NO
-  created_at | timestamp with time zone | NO
-  created_by | uuid | YES
-  updated_at | timestamp with time zone | NO
-  deleted_at | timestamp with time zone | YES
+table sales_doc_templates: 12 columns
+  id	UUID	nullable=False
+  org_id	UUID	nullable=False
+  site_id	UUID	nullable=True
+  type	VARCHAR(32)	nullable=False
+  version	INTEGER	nullable=False
+  status	VARCHAR(16)	nullable=False
+  file_key	VARCHAR(512)	nullable=False
+  variables_schema	JSON	nullable=False
+  created_at	TIMESTAMP	nullable=False
+  created_by	UUID	nullable=True
+  updated_at	TIMESTAMP	nullable=False
+  deleted_at	TIMESTAMP	nullable=True
+
+table operators: 11 columns
+  id	UUID	nullable=False
+  org_id	UUID	nullable=False
+  site_id	UUID	nullable=True
+  operator_id	VARCHAR(32)	nullable=False
+  role	VARCHAR(16)	nullable=False
+  active	BOOLEAN	nullable=False
+  display_name	VARCHAR(128)	nullable=True
+  created_at	TIMESTAMP	nullable=False
+  created_by	UUID	nullable=True
+  updated_at	TIMESTAMP	nullable=False
+  deleted_at	TIMESTAMP	nullable=True
+
+table alembic_version: 1 columns
+  version_num	VARCHAR(32)	nullable=False
+
+alembic_version: ['0002_operators']

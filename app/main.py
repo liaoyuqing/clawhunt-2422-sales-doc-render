@@ -14,6 +14,9 @@ from .api import sales_docs
 from .services import convert
 from .errors import (
     ConversionError,
+    InvalidRenderRequest,
+    OperatorForbidden,
+    OperatorUnauthenticated,
     SalesDocError,
     StorageError,
     TemplateNotFound,
@@ -59,6 +62,22 @@ def create_app() -> FastAPI:
     @app.exception_handler(TemplateNotFound)
     async def _not_found(request: Request, exc: TemplateNotFound) -> JSONResponse:
         return JSONResponse(status_code=404, content=exc.to_dict())
+
+    @app.exception_handler(InvalidRenderRequest)
+    async def _invalid_request(request: Request, exc: InvalidRenderRequest) -> JSONResponse:
+        return JSONResponse(status_code=422, content=exc.to_dict())
+
+    @app.exception_handler(OperatorUnauthenticated)
+    async def _unauthenticated(request: Request, exc: OperatorUnauthenticated) -> JSONResponse:
+        return JSONResponse(
+            status_code=401,
+            content=exc.to_dict(),
+            headers={"WWW-Authenticate": 'Operator realm="sales-documents"'},
+        )
+
+    @app.exception_handler(OperatorForbidden)
+    async def _forbidden(request: Request, exc: OperatorForbidden) -> JSONResponse:
+        return JSONResponse(status_code=403, content=exc.to_dict())
 
     @app.exception_handler(QuoteNotFound)
     async def _quote_not_found(request: Request, exc: QuoteNotFound) -> JSONResponse:

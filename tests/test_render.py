@@ -6,7 +6,12 @@ import hashlib
 
 import pytest
 
-from app.errors import TemplateNotFound, TemplateVariableMissing
+from app.errors import (
+    InvalidRenderRequest,
+    TemplateNotFound,
+    TemplateValidationError,
+    TemplateVariableMissing,
+)
 from app.services.render import render_document
 from tests.conftest import read_pdf_text
 
@@ -104,5 +109,30 @@ def test_unknown_version_raises_template_not_found(session, store, seeded) -> No
 
 
 def test_unknown_type_is_rejected(session, store, seeded) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRenderRequest) as excinfo:
         render_document("invoice", 1, {}, session=session, store=store)
+    assert "template_type" in excinfo.value.errors[0]
+
+
+def test_out_of_range_version_is_rejected(session, store, seeded) -> None:
+    for version in (0, -1, 1000):
+        with pytest.raises(InvalidRenderRequest):
+            render_document("contract", version, contract_context(), session=session, store=store)
+
+
+def test_context_must_be_an_object_with_safe_keys(session, store, seeded) -> None:
+    with pytest.raises(InvalidRenderRequest) as excinfo:
+        render_document("contract", 1, ["not", "a", "dict"], session=session, store=store)  # type: ignore[arg-type]
+    assert any("context must be a JSON object" in item for item in excinfo.value.errors)
+
+    bad = contract_context()
+    bad["BadKey"] = "x"
+    with pytest.raises(InvalidRenderRequest) as excinfo:
+        render_document("contract", 1, bad, session=session, store=store)
+    assert any("BadKey" in item for item in excinfo.value.errors)
+
+    nested = contract_context()
+    nested["lines"] = [{"Sneaky Key": 1}]
+    with pytest.raises(InvalidRenderRequest) as excinfo:
+        render_document("contract", 1, nested, session=session, store=store)
+    assert any("Sneaky Key" in item for item in excinfo.value.errors)

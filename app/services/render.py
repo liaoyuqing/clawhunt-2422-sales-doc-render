@@ -28,9 +28,9 @@ from sqlalchemy.orm import Session
 
 from ..config import ALLOWED_TEMPLATE_TYPES, Settings, load_settings
 from ..db import session_scope
-from ..errors import TemplateNotFound, TemplateRenderError
+from ..errors import InvalidRenderRequest, TemplateNotFound, TemplateRenderError
 from ..models import SalesDocTemplate
-from ..validation import validate_context
+from ..validation import validate_context, validate_render_request
 from .amount import format_cents, to_chinese_upper
 from .convert import convert_docx_to_pdf, pdf_page_count
 from .storage import ObjectStore, build_store
@@ -67,8 +67,8 @@ def load_template(
 ) -> SalesDocTemplate:
     """Load one template row: an explicit version, or the latest active version."""
     if template_type not in ALLOWED_TEMPLATE_TYPES:
-        raise ValueError(
-            f"template_type must be one of {ALLOWED_TEMPLATE_TYPES}, got {template_type!r}"
+        raise InvalidRenderRequest(
+            [f"template_type must be one of {list(ALLOWED_TEMPLATE_TYPES)}: got {template_type!r}"]
         )
     statement = select(SalesDocTemplate).where(
         SalesDocTemplate.template_type == template_type,
@@ -168,6 +168,9 @@ def render_document(
         {"file_key": str, "sha256": str, "page_count": int}
     """
     settings = load_settings()
+    validate_render_request(
+        template_type, template_version, context, ALLOWED_TEMPLATE_TYPES
+    )
     store = store or build_store(settings)
     namespace = str(org_id or settings.default_org_id)
 

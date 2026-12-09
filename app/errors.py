@@ -68,3 +68,42 @@ class ConversionError(SalesDocError):
 
 class StorageError(SalesDocError):
     code = "E_STORAGE"
+
+
+class InvalidRenderRequest(SalesDocError):
+    """The render call itself is malformed (unknown type, bad version or keys)."""
+
+    code = "E_INVALID_RENDER_REQUEST"
+
+    def __init__(self, errors: Iterable[str]) -> None:
+        self.errors = list(errors)
+        super().__init__("invalid render request: " + "; ".join(self.errors))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "errors": self.errors}
+
+
+class OperatorUnauthenticated(SalesDocError):
+    """The caller did not present a usable operator identity (HTTP 401)."""
+
+    code = "E_OPERATOR_UNAUTHENTICATED"
+
+    def __init__(self, reason: str = "operator identity header is missing or malformed") -> None:
+        self.reason = reason
+        super().__init__(reason)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "message": self.reason}
+
+
+class OperatorForbidden(SalesDocError):
+    """The caller is known but not allowed to read this document (HTTP 403)."""
+
+    code = "E_OPERATOR_FORBIDDEN"
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(reason)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "message": self.reason}

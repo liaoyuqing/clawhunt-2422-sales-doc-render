@@ -16,6 +16,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 ALLOWED_TEMPLATE_TYPES = ("quote", "contract", "approval_record")
 ALLOWED_TEMPLATE_STATUSES = ("draft", "active", "retired")
+# Only these roles may read quote documents; every other role is rejected 403.
+ALLOWED_OPERATOR_ROLES = ("sales", "sales_lead", "viewer", "auditor")
+SALES_OPERATOR_ROLES = ("sales", "sales_lead")
 
 
 def _get(name: str, default: str | None = None) -> str | None:
@@ -104,6 +107,8 @@ class Settings:
     soffice_timeout_seconds: int
     pdftotext_binary: str | None
     default_org_id: str
+    trust_operator_header: bool
+    operator_header_name: str
 
 
 def load_settings() -> Settings:
@@ -128,4 +133,9 @@ def load_settings() -> Settings:
         soffice_timeout_seconds=_get_int("SOFFICE_TIMEOUT_SECONDS", 120),
         pdftotext_binary=_get("PDFTOTEXT_BINARY") or default_pdftotext_binary(),
         default_org_id=_get("DEFAULT_ORG_ID", "00000000-0000-4000-8000-000000000001") or "",
+        # Local demo trusts the header after the gateway strips client supplied
+        # values. Set APP_TRUST_OPERATOR_HEADER=0 to deny every header based
+        # identity (production: inject an already verified principal in-process).
+        trust_operator_header=(_get("APP_TRUST_OPERATOR_HEADER", "1") or "1") in ("1", "true", "True"),
+        operator_header_name=_get("OPERATOR_HEADER_NAME", "X-Operator-Id") or "X-Operator-Id",
     )

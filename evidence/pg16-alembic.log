@@ -1,3 +1,6 @@
+PG: PostgreSQL 16.16 / pgvector 0.8.7 / schema clawhunt_2422
+[alembic] exit=0
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_sales_doc_templates, create sales_doc_templates
+INFO  [alembic.runtime.migration] Running upgrade 0001_sales_doc_templates -> 0002_operators, create operators

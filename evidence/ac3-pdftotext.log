@@ -1,6 +1,6 @@
 AC3 outward quote PDF text assertion
-pdf_file_key=sales-docs/11111111-1111-4111-8111-111111111111/quote/v1/a33aeb66eb8444c5b7c6a7b47541e034.pdf
-pdf_sha256=5d3692e0e6ec2386545d05d017c2e90d545ac639a494e4fe23e9e7251945a6f0
+pdf_file_key=sales-docs/11111111-1111-4111-8111-111111111111/quote/v1/fe64e0013a3843b68b60830dca1b1301.pdf
+pdf_sha256=24b2abec9e7ca850e49ec3b515eb2bb91bd67d00faec5fd51cee57f33c7c6d9e
 pdf_page_count=1
 pdftotext_binary=%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\poppler-26.09.0\Library\bin\pdftotext.exe
 command=%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\poppler-26.09.0\Library\bin\pdftotext.exe -enc UTF-8 -layout %PROJECT_ROOT%\var\ac3-quote.pdf -

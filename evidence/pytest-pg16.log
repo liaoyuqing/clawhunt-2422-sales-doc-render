@@ -1,8 +1,10 @@
-....................................................................     [100%]
+[pytest] exit=0 (attempts=1) database=PostgreSQL 16.16 pgvector 0.8.7 schema=clawhunt_2422
+........................................................................ [ 77%]
+.....................                                                    [100%]
 ============================= slowest 5 durations =============================
-7.15s call     tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not
-6.53s call     tests/test_render.py::test_render_quote_and_approval
-5.25s call     tests/test_quote_api.py::test_quote_pdf_endpoint
-3.60s call     tests/test_render.py::test_file_key_is_namespaced_by_org_and_version
-3.13s call     tests/test_render.py::test_render_contract_returns_three_fields
-68 passed, 1 deselected in 34.91s
+4.97s call     tests/test_render.py::test_render_quote_and_approval
+4.44s call     tests/test_render.py::test_draft_contract_has_watermark_and_active_does_not
+2.64s call     tests/test_quote_api.py::test_quote_pdf_endpoint
+2.60s call     tests/test_operator_auth.py::test_sales_lead_may_read_any_quote_in_the_org
+2.57s call     tests/test_operator_auth.py::test_owner_may_read_own_quote
+93 passed, 1 deselected in 32.91s

@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Iterable
 
-from .errors import TemplateValidationError, TemplateVariableMissing
+from .errors import InvalidRenderRequest, TemplateValidationError, TemplateVariableMissing
 
 _SUPPORTED_TYPES = {"string", "integer", "number", "boolean", "array", "object", "null"}
+
+CONTEXT_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+MAX_TEMPLATE_VERSION = 999
 
 
 def _is_missing(container: dict[str, Any], key: str) -> bool:
@@ -149,3 +152,50 @@ def validate_context(
 
     if errors:
         raise TemplateValidationError(errors)
+
+def _context_key_errors(value: Any, path: str, errors: list[str]) -> None:
+    """Reject keys a docxtpl placeholder could not (or should not) reference."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            key_path = f"{path}{key}"
+            if not isinstance(key, str) or CONTEXT_KEY_PATTERN.fullmatch(key) is None:
+                errors.append(
+                    f"{key_path}: context key must match {CONTEXT_KEY_PATTERN.pattern}"
+                )
+                continue
+            _context_key_errors(item, key_path + ".", errors)
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _context_key_errors(item, f"{path}[{index}].", errors)
+
+
+def validate_render_request(
+    template_type: str,
+    template_version: int | None,
+    context: Any,
+    allowed_types: Iterable[str],
+) -> None:
+    """Validate the *request shape* before anything touches the object store.
+
+    Unknown template types, out-of-range versions and context objects whose keys
+    could inject template syntax are rejected with every problem listed at once.
+    """
+    errors: list[str] = []
+    if not isinstance(template_type, str) or template_type not in tuple(allowed_types):
+        errors.append(f"template_type must be one of {list(allowed_types)}: got {template_type!r}")
+    if template_version is not None:
+        if (
+            isinstance(template_version, bool)
+            or not isinstance(template_version, int)
+            or not 1 <= template_version <= MAX_TEMPLATE_VERSION
+        ):
+            errors.append(
+                f"template_version must be an integer between 1 and {MAX_TEMPLATE_VERSION}: "
+                f"got {template_version!r}"
+            )
+    if not isinstance(context, dict):
+        errors.append("context must be a JSON object")
+    else:
+        _context_key_errors(context, "", errors)
+    if errors:
+        raise InvalidRenderRequest(errors)

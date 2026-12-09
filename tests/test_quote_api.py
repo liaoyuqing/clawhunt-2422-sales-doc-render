@@ -8,10 +8,11 @@ from tests.conftest import read_pdf_text
 
 INTERNAL_WORDS = ("底价", "让利", "审批")
 INTERNAL_VALUES = ("10,200.00", "68,800.00", "8.5%")
+SALES_HEADERS = {"X-Operator-Id": "sales_01"}
 
 
 def test_quote_pdf_endpoint(client, soffice) -> None:
-    response = client.get("/api/sales/quotes/Q-2026-0001/pdf")
+    response = client.get("/api/sales/quotes/Q-2026-0001/pdf", headers=SALES_HEADERS)
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "application/pdf"
     body = response.content
@@ -55,7 +56,7 @@ def test_quote_pdf_contains_only_allow_listed_fields() -> None:
 
 
 def test_unknown_quote_returns_404(client, soffice) -> None:
-    response = client.get("/api/sales/quotes/Q-9999-9999/pdf")
+    response = client.get("/api/sales/quotes/Q-9999-9999/pdf", headers=SALES_HEADERS)
     assert response.status_code == 404
     assert response.json()["code"] == "E_QUOTE_NOT_FOUND"
 

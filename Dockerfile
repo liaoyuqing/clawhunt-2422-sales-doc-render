@@ -9,7 +9,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SOFFICE_PROFILE_DIR=/var/lib/salesdocs/lo-profile \
     SOFFICE_PREWARM=1 \
     STORAGE_BACKEND=s3 \
-    PDFTOTEXT_BINARY=/usr/bin/pdftotext
+    PDFTOTEXT_BINARY=/usr/bin/pdftotext \
+    OPERATOR_HEADER_NAME=X-Operator-Id \
+    APP_TRUST_OPERATOR_HEADER=1
 
 # LibreOffice Writer (headless) is the PDF engine; fonts-noto-cjk is required or
 # Chinese text renders as boxes; poppler-utils provides pdftotext for the AC3
