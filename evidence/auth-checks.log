@@ -1,23 +1,28 @@
-SEC operator identity / authorisation / input validation checks
+SEC signed operator identity / authorisation / input validation checks
 transport: HTTP via fastapi.testclient.TestClient
-header: X-Operator-Id (production: gateway injects a signed identity)
+SIGNATURE_REQUIRED_ALWAYS=True
+headers: X-Operator-Id + X-Operator-Signature (hex HMAC-SHA256) + X-Operator-Timestamp (unix seconds, +/-300s)
 
 case	status_expected	status_actual	detail
-missing_identity_401	401	401	identity=(absent) body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator identity header is missing or malformed"}
-malformed_identity_401	401	401	identity=Bad-Id body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator identity header is missing or malformed"}
-unknown_operator_403	403	403	identity=sales_99 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is not provisioned"}
-disabled_operator_403	403	403	identity=sales_09 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is disabled"}
-viewer_role_403	403	403	identity=auditor_01 body={"code":"E_OPERATOR_FORBIDDEN","message":"operator role 'viewer' may not read sales documents"}
-cross_owner_403	403	403	identity=sales_02 body={"code":"E_OPERATOR_FORBIDDEN","message":"quote belongs to another sales operator"}
-owner_200	200	200	identity=sales_01 body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
-lead_any_200	200	200	identity=sales_lead_01 body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
-invalid_quote_id_422	422	422	identity=sales_01 body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
-invalid_quote_id_length_422	422	422	identity=sales_01 body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
-invalid_template_version_422	422	422	identity=sales_01 body={"detail":[{"type":"greater_than_equal","loc":["query","template_version"],"msg":"Input should be greater than or equal 
-document_key_traversal_403	403/404/422	404	identity=sales_01 body={"detail":"Not Found"}
-document_key_foreign_org_403	403	403	identity=sales_01 body={"code":"E_OPERATOR_FORBIDDEN","message":"document belongs to another organisation"}
+unsigned_identity_401	401	401	no identity headers at all; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"identity headers are incomplete: X-Operator-Id, X-Operator-Signature and
+identity_without_signature_401	401	401	id only; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"identity headers are incomplete: X-Operator-Id, X-Operator-Signature and
+identity_without_timestamp_401	401	401	id + signature, no timestamp; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"identity headers are incomplete: X-Operator-Id, X-Operator-Signature and
+wrong_signature_401	401	401	signed with the wrong secret; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator signature does not match the request"}
+expired_timestamp_401	401	401	timestamp one hour old; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator timestamp is outside the allowed +/-300s window"}
+future_timestamp_401	401	401	timestamp one hour ahead; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator timestamp is outside the allowed +/-300s window"}
+malformed_identity_401	401	401	identity does not match ^[a-z0-9_]{3,32}$; body={"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator identity or signature is malformed"}
+unknown_operator_signed_403	403	403	signed but not provisioned; body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is not provisioned"}
+disabled_operator_signed_403	403	403	active=false; body={"code":"E_OPERATOR_FORBIDDEN","message":"operator is disabled"}
+viewer_role_403	403	403	role=viewer; body={"code":"E_OPERATOR_FORBIDDEN","message":"operator role 'viewer' may not read sales documents"}
+cross_owner_403	403	403	quote owned by sales_01; body={"code":"E_OPERATOR_FORBIDDEN","message":"quote belongs to another sales operator"}
+owner_200	200	200	owner reads own quote; body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
+lead_any_200	200	200	sales_lead reads any quote; body=%PDF-1.7 %äüöß 2 0 obj <</Length 3 0 R/Filter/FlateDecode>> stream x��YK��6��W蜃[U�'�	�a�{2ِ%;d�����,��-���4�-����J
+invalid_quote_id_422	422	422	quote id pattern; body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
+invalid_quote_id_length_422	422	422	quote id length; body={"detail":[{"type":"string_pattern_mismatch","loc":["path","quote_id"],"msg":"String should match pattern '^[A-Za-z0-9_-
+document_key_traversal_403	403/404/422	422	no traversal; body={"code":"E_INVALID_RENDER_REQUEST","errors":["file_key must be a server generated document key"]}
+document_key_foreign_org_403	403	403	foreign org prefix; body={"code":"E_OPERATOR_FORBIDDEN","message":"document belongs to another organisation"}
+replayed_signature_401	401 after first use	200 then 401	{"code":"E_OPERATOR_UNAUTHENTICATED","message":"operator signature was already used inside the 300s 
 template_type_whitelist_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["template_type must be one of ['
 template_version_range_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["template_version must be an int
 context_not_object_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["context must be a JSON object"]
 context_key_pattern_422	InvalidRenderRequest	{"code": "E_INVALID_RENDER_REQUEST", "errors": ["BadKey: context key must match 
-trust_switch_off_401	401	401	{"code":"E_OPERATOR_UNAUTHENTICATED","message":"header based operator identity is disabled (APP_TRUS

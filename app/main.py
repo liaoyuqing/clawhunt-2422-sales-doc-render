@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .api import sales_docs
+from .config import load_settings, require_operator_secret
 from .services import convert
 from .errors import (
     ConversionError,
@@ -40,6 +41,9 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    # Fail fast: no signed identity secret means no service. There is no demo mode
+    # and no fallback secret, so a misconfigured deployment never accepts unsigned headers.
+    require_operator_secret(load_settings())
     app = FastAPI(
         lifespan=_lifespan,
         title="Sales Document Rendering Service",

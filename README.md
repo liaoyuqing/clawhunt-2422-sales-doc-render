@@ -117,8 +117,7 @@ operators: sales_01(sales,active), sales_02(sales,active), sales_09(sales,disabl
 | `SOFFICE_PREWARM` | 0（Docker 里 1） | 启动时后台预热 profile |
 | `PDFTOTEXT_BINARY` | 自动探测 | pdftotext 可执行文件 |
 | `DEFAULT_ORG_ID` | 1111...1111 | 无显式 org 时的存储命名空间 |
-| `APP_TRUST_OPERATOR_HEADER` | 1 | 1=信任网关注入的身份头（本地演示）；0=直接拒绝头身份（fail closed） |
-| `OPERATOR_HEADER_NAME` | X-Operator-Id | 承载操作员身份的请求头名 |
+| `APP_OPERATOR_HMAC_SECRET` | **无**（缺失则启动失败） | 校验身份签名用的共享密钥；仅从 env 读取，无内置值、无随机回退 |
 
 ## 渲染接口
 
@@ -165,13 +164,13 @@ result = render_document("contract", 1, context, org_id="<uuid>")
 
 `GET /api/sales/quotes/{qid}/pdf?template_version=1`
 
-**必须带身份头**：`X-Operator-Id: <operator_id>`；服务端按该 id 查 `operators` 表并做角色/归属校验（见下节）。
+**必须带签名身份三头**：`X-Operator-Id` + `X-Operator-Timestamp`（unix 秒，±300 秒）+ `X-Operator-Signature`（hex HMAC-SHA256）。服务端先验签，再查 `operators` 表做角色/归属校验（见下节）。
 
 - 用 quote 模板渲染**对外**报价单，上下文由 `quote_to_context()` **白名单**构造：产品、成交月租、租期、免租、合同总额、押金；
   底价（`floor_price_cents`）、让利率（`discount_rate_bps`）、审批信息（`approval_note`）、内部毛利一律不进上下文，因此不可能出现在 PDF 里；
 - 200：`application/pdf`，响应头 `X-Document-File-Key` / `X-Document-Sha256` / `X-Document-Page-Count`；
-- 401：身份头缺失/空白/格式不合法（响应头 `WWW-Authenticate: Operator`）；
-- 403：操作员不存在、已停用、角色无权限，或 `sales` 越权读他人/跨组织报价；
+- 401：三头缺失/空白、签名格式非法、时间戳超出 ±300 秒、签名不匹配或 5 分钟内重放（响应头 `WWW-Authenticate: Operator`）；
+- 403：签名有效但操作员不在表中、已停用、角色无权限，或 `sales` 越权读他人/跨组织报价；
 - 404：报价单或模板不存在；422：qid 格式不合法、context 缺变量或类型不合法（错误体含 `missing_keys`）。
 
 `GET /api/sales/documents/{file_key:path}`：按对象键回读已生成的 PDF（内部工作台用）；同样要求身份头，
@@ -185,10 +184,13 @@ result = render_document("contract", 1, context, org_id="<uuid>")
 
 - `operators` 表（迁移 `alembic/versions/0002_operators.py`；统一审计字段 + `operator_id` 唯一 + `role` CHECK）：
   `sales` 只读自己的报价，`sales_lead` 读本组织全部报价，`viewer` / `auditor` 可认证但无单据权限。
-- 头缺失、空白或不符合 `^[a-z0-9_]{3,32}$` → **401**；表中不存在或 `active=false` → **403**；
+- 身份不接受任何未签名的声明：`X-Operator-Id` 必须与 `X-Operator-Timestamp`、`X-Operator-Signature` 同时出现，
+  签名 = HMAC-SHA256(`APP_OPERATOR_HMAC_SECRET`, `operator_id` 换行 `timestamp` 换行 `method` 换行 `path` 换行 `sha256(body)`)，
+  用 `hmac.compare_digest` 比较；时间戳窗口 ±300 秒，签名 5 分钟内不可重复使用（进程内重放缓存）。
+- 缺任一头、格式非法、时间戳过期或超前、签名不匹配、重放 → **401**；表中不存在或 `active=false` → **403**；
   角色不是 `sales`/`sales_lead` → **403**；`sales` 读他人报价、或操作员与报价 `org_id` 不同 → **403**。
-- `APP_TRUST_OPERATOR_HEADER=0` 时一律 **401**（fail closed）。生产由网关完成用户认证后注入身份，
-  本地演示才直接用该头（seed 的虚构账号见 `app/seed.py::SEED_OPERATORS`）。
+- **没有可跳过签名的开关**：`APP_TRUST_OPERATOR_HEADER` 等旧开关已删除，`APP_OPERATOR_HMAC_SECRET` 缺失时
+  应用启动即抛 `RuntimeError` 退出。签名实现见 `app/security.py`，调用方示例见 `tests/conftest.py::signed_headers`。
 
 **入参校验**
 
@@ -222,15 +224,17 @@ result = render_document("contract", 1, context, org_id="<uuid>")
 ### 1) 全量测试（含 AC4 性能用例）
 
 ```bash
-python scripts/run_tests.py --output evidence/pytest.log
+python -m pytest -v > evidence/pytest.log 2>&1   # 或 python scripts/run_tests.py
 ```
 
-实测（`evidence/pytest.log`）：
+实测（`evidence/pytest.log`，`exit=0`）：
 
 ```
-94 passed in 77.42s (0:01:17)
-[pytest] exit=0
+105 passed in 117.34s (0:01:57)
 ```
+
+其中 `test_operator_auth.py` 34 项覆盖签名缺失/格式/过期/重放/越权与 401/403/422 全部分支；
+`test_perf.py` 为 AC4 的 20 次渲染用例（单条最慢，约 60 秒）。
 
 ### 2) PostgreSQL 16（pgvector）+ Alembic 迁移
 
@@ -247,13 +251,13 @@ DATABASE_URL="..." python -m pytest -q -m "not perf"
 ```
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_sales_doc_templates, create sales_doc_templates
 INFO  [alembic.runtime.migration] Running upgrade 0001_sales_doc_templates -> 0002_operators, create operators
-93 passed, 1 deselected in 32.91s
-alembic exit: 0 / pytest exit: 0
+104 passed, 1 deselected in 67.64s (0:01:07)
+alembic exit: 0 / pytest exit: 0 / alembic_version=[0002_operators]
 ```
 
 （`1 deselected` 是被 `-m "not perf"` 显式过滤掉的 20 次渲染性能用例，不是失败。）
 
-### 3) AC 自检（33 项全部 PASS：AC1–AC4 + 身份/入参校验）
+### 3) AC 自检（43 项全部 PASS：AC1–AC4 + 身份/入参校验 + 签名强制）
 
 ```bash
 python scripts/ac_probe.py          # 退出码 0 表示全部 PASS
@@ -266,18 +270,21 @@ AC1  missing_keys_listed         party_b,end_date   party_b,end_date   PASS
 AC1  no_pdf_written_on_validation_error  4 -> 4      PASS
 AC2  sample_count                >=15               24                 PASS
 AC2  all_samples_match           0 failures         0 failures         PASS
+AC3  extraction_tool             pdftotext or pymupdf  pdftotext      PASS
 AC3  no_internal_words           底价/让利/审批 absent  leaked=none     PASS
-AC3  cross_check_pymupdf         same result        leaked=none        PASS
-AC4  p95_seconds                 < 5.0              2.8476             PASS
-SEC  missing_identity_401        401                401                PASS
-SEC  malformed_identity_401      401                401                PASS
-SEC  unknown_operator_403        403                403                PASS
-SEC  disabled_operator_403       403                403                PASS
-SEC  viewer_role_403             403                403                PASS
+AC3  cross_check_independent_tool same result        leaked=none (pymupdf) PASS
+AC4  p95_seconds                 < 5.0              2.4092             PASS
+SEC  unsigned_identity_401       401                401                PASS
+SEC  identity_without_signature_401  401           401                PASS
+SEC  wrong_signature_401         401                401                PASS
+SEC  expired_timestamp_401       401                401                PASS
+SEC  unknown_operator_signed_403 403                403                PASS
 SEC  cross_owner_403             403                403                PASS
 SEC  owner_200                   200                200                PASS
 SEC  invalid_quote_id_422        422                422                PASS
-AC probe: 33/33 PASS (AC1-AC4 + SEC)   (EXIT=0)
+SIG  replayed_signature_401      401                401                PASS
+SIG  missing_secret_fail_fast    RuntimeError       RuntimeError       PASS
+AC probe: 43/43 PASS (AC1-AC4 + SEC + SIG)   (EXIT=0)
 ```
 
 ## 逐条 AC 复现
@@ -304,7 +311,7 @@ AC probe: 33/33 PASS (AC1-AC4 + SEC)   (EXIT=0)
 
 ### AC3 对外报价单 PDF 不含「底价」「让利」
 
-- 入口/输入：`GET /api/sales/quotes/Q-2026-0001/pdf`，带请求头 `X-Operator-Id: sales_01`（等价 `render_document("quote", 1, quote_to_context(...))`）；
+- 入口/输入：`GET /api/sales/quotes/Q-2026-0001/pdf`，带签名身份三头（operator `sales_01`，等价 `render_document("quote", 1, quote_to_context(...))`）；
 - 操作：渲染后用 **pdftotext** 提取 PDF 文本并断言；再用 **PyMuPDF** 独立提取同一份 PDF 复算一遍；
 - 预期：两路提取结果都不含「底价」「让利」「审批」，也不含内部数值 10,200.00 / 68,800.00 / 8.5%，且含「报价单」「合同总额」「12,800.00」「441,600.00」；
 - 实测：```
@@ -321,13 +328,13 @@ AC probe: 33/33 PASS (AC1-AC4 + SEC)   (EXIT=0)
 - 入口/输入：`render_document("contract", 1, CONTRACT_CONTEXT)`，连续 20 次（`python scripts/render_bench.py`）；
 - 预期：`p95 < 5.0`；
 - 实测：```
-  min 2.2741 / p50 2.5518 / p95 2.8476 / max 2.8984 / mean 2.5452   (samples=20, PASS)
+  min 1.8520 / p50 2.1408 / p95 2.4092 / max 2.4438 / mean 2.1421   (samples=20, PASS)
   ```
-  逐次耗时（秒）：2.6065, 2.3035, 2.4713, 2.7131, 2.8984, 2.6929, 2.5539, 2.5497, 2.3836, 2.6088,
-  2.2741, 2.4175, 2.7564, 2.4561, 2.3803, 2.3017, 2.7867, 2.8476, 2.2808, 2.6204；
+  逐次耗时（秒）：2.2601, 2.1781, 2.1271, 1.9056, 2.1749, 2.0225, 1.8520, 2.1544, 2.0773, 2.0143,
+  2.0631, 2.2197, 2.0611, 2.0682, 2.2622, 1.9362, 2.4092, 2.4438, 2.2475, 2.3640；
 - 证据：`evidence/render-timings.json`（含全部 20 个值、统计量与 p95_pass）、`evidence/render-bench.log`。
 
-> 该分布测于本机空闲时；早期「每次新建 profile」的实现实测 p95 7.11 s（FAIL），改用复用 + 预热后降到 2.85 s。
+> 该分布测于本机空闲时；早期「每次新建 profile」的实现实测 p95 7.11 s（FAIL），改用复用 + 预热后降到 2.41 s。
 > 机器被其它任务占满时单次可能到 4.8 s，P95 仍低于阈值，但余量会变小。
 
 ## Docker

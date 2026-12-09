@@ -1,11 +1,28 @@
-"""Defect-fix probe: operator auth/authz and request validation."""
+"""Signed operator identity / authorisation / input validation probe."""
 
 from __future__ import annotations
 
 import json
 import os
+import time
 
 from scripts.ac_probe import CONTRACT_CONTEXT, _write
+
+QUOTE_URL = "/api/sales/quotes/Q-2026-0001/pdf"
+
+
+def _sign(operator_id: str, path: str, *, secret: str | None = None, timestamp: int | None = None,
+          method: str = "GET") -> dict[str, str]:
+    from app.security import compute_signature
+
+    key = secret or os.environ["APP_OPERATOR_HMAC_SECRET"]
+    issued_at = int(time.time()) if timestamp is None else int(timestamp)
+    signature = compute_signature(key, operator_id, issued_at, method, path)
+    return {
+        "X-Operator-Id": operator_id,
+        "X-Operator-Signature": signature,
+        "X-Operator-Timestamp": str(issued_at),
+    }
 
 
 def probe_security() -> list[tuple[str, str, str, str, str, str]]:
@@ -16,69 +33,99 @@ def probe_security() -> list[tuple[str, str, str, str, str, str]]:
     from app.services.render import render_document
 
     client = TestClient(create_app())
-    url = "/api/sales/quotes/Q-2026-0001/pdf"
-    cases: list[tuple[str, str, str, dict[str, str] | None, str]] = [
-        ("missing_identity_401", url, "", None, "401"),
-        ("malformed_identity_401", url, "Bad-Id", {"X-Operator-Id": "Bad-Id"}, "401"),
-        ("unknown_operator_403", url, "sales_99", {"X-Operator-Id": "sales_99"}, "403"),
-        ("disabled_operator_403", url, "sales_09", {"X-Operator-Id": "sales_09"}, "403"),
-        ("viewer_role_403", url, "auditor_01", {"X-Operator-Id": "auditor_01"}, "403"),
-        ("cross_owner_403", url, "sales_02", {"X-Operator-Id": "sales_02"}, "403"),
-        ("owner_200", url, "sales_01", {"X-Operator-Id": "sales_01"}, "200"),
-        ("lead_any_200", url, "sales_lead_01", {"X-Operator-Id": "sales_lead_01"}, "200"),
+    now = int(time.time())
+    cases: list[tuple[str, str, dict[str, str] | None, str, str]] = [
+        ("unsigned_identity_401", QUOTE_URL, None, "401", "no identity headers at all"),
+        ("identity_without_signature_401", QUOTE_URL, {"X-Operator-Id": "sales_01"}, "401", "id only"),
         (
-            "invalid_quote_id_422",
-            "/api/sales/quotes/Q-2026-0001!/pdf",
-            "sales_01",
-            {"X-Operator-Id": "sales_01"},
-            "422",
+            "identity_without_timestamp_401",
+            QUOTE_URL,
+            {"X-Operator-Id": "sales_01", "X-Operator-Signature": "0" * 64},
+            "401",
+            "id + signature, no timestamp",
         ),
         (
-            "invalid_quote_id_length_422",
-            "/api/sales/quotes/" + "a" * 65 + "/pdf",
-            "sales_01",
-            {"X-Operator-Id": "sales_01"},
-            "422",
+            "wrong_signature_401",
+            QUOTE_URL,
+            _sign("sales_01", QUOTE_URL, secret="not-the-configured-secret"),
+            "401",
+            "signed with the wrong secret",
         ),
         (
-            "invalid_template_version_422",
-            url + "?template_version=0",
-            "sales_01",
-            {"X-Operator-Id": "sales_01"},
-            "422",
+            "expired_timestamp_401",
+            QUOTE_URL,
+            _sign("sales_01", QUOTE_URL, timestamp=now - 3600),
+            "401",
+            "timestamp one hour old",
         ),
         (
-            "document_key_traversal_403",
-            "/api/sales/documents/../../etc/passwd",
-            "sales_01",
-            {"X-Operator-Id": "sales_01"},
-            "403/404/422",
+            "future_timestamp_401",
+            QUOTE_URL,
+            _sign("sales_01", QUOTE_URL, timestamp=now + 3600),
+            "401",
+            "timestamp one hour ahead",
         ),
         (
-            "document_key_foreign_org_403",
-            "/api/sales/documents/sales-docs/22222222-2222-4222-8222-222222222222/quote/v1/" + "b" * 32 + ".pdf",
-            "sales_01",
-            {"X-Operator-Id": "sales_01"},
-            "403",
+            "malformed_identity_401",
+            QUOTE_URL,
+            _sign("Bad-Id", QUOTE_URL),
+            "401",
+            "identity does not match ^[a-z0-9_]{3,32}$",
         ),
+        ("unknown_operator_signed_403", QUOTE_URL, _sign("sales_99", QUOTE_URL, timestamp=now - 1), "403", "signed but not provisioned"),
+        ("disabled_operator_signed_403", QUOTE_URL, _sign("sales_09", QUOTE_URL, timestamp=now - 2), "403", "active=false"),
+        ("viewer_role_403", QUOTE_URL, _sign("auditor_01", QUOTE_URL, timestamp=now - 3), "403", "role=viewer"),
+        ("cross_owner_403", QUOTE_URL, _sign("sales_02", QUOTE_URL, timestamp=now - 4), "403", "quote owned by sales_01"),
+        ("owner_200", QUOTE_URL, _sign("sales_01", QUOTE_URL, timestamp=now - 5), "200", "owner reads own quote"),
+        ("lead_any_200", QUOTE_URL, _sign("sales_lead_01", QUOTE_URL, timestamp=now - 6), "200", "sales_lead reads any quote"),
+    ]
+
+    bad_id_path = "/api/sales/quotes/Q-2026-0001!/pdf"
+    long_id_path = "/api/sales/quotes/" + "a" * 65 + "/pdf"
+    cases += [
+        ("invalid_quote_id_422", bad_id_path, _sign("sales_01", bad_id_path, timestamp=now - 7), "422", "quote id pattern"),
+        ("invalid_quote_id_length_422", long_id_path, _sign("sales_01", long_id_path, timestamp=now - 8), "422", "quote id length"),
+    ]
+
+    traversal = "/api/sales/documents/not-a-server-key.txt"
+    foreign = (
+        "/api/sales/documents/sales-docs/22222222-2222-4222-8222-222222222222"
+        "/quote/v1/" + "b" * 32 + ".pdf"
+    )
+    cases += [
+        ("document_key_traversal_403", traversal, _sign("sales_01", traversal, timestamp=now - 9), "403/404/422", "no traversal"),
+        ("document_key_foreign_org_403", foreign, _sign("sales_01", foreign, timestamp=now - 10), "403", "foreign org prefix"),
     ]
 
     log_lines = [
-        "SEC operator identity / authorisation / input validation checks",
+        "SEC signed operator identity / authorisation / input validation checks",
         "transport: HTTP via fastapi.testclient.TestClient",
-        "header: X-Operator-Id (production: gateway injects a signed identity)",
+        "SIGNATURE_REQUIRED_ALWAYS=True",
+        "headers: X-Operator-Id + X-Operator-Signature (hex HMAC-SHA256) + X-Operator-Timestamp (unix seconds, +/-300s)",
         "",
         "case\tstatus_expected\tstatus_actual\tdetail",
     ]
     rows: list[tuple[str, str, str, str, str, str]] = []
-    for name, path, identity, headers, expected in cases:
+    actuals: dict[str, str] = {}
+    for name, path, headers, expected, note in cases:
         response = client.get(path, headers=headers)
         status = str(response.status_code)
+        actuals[name] = status
         body = response.text[:120].replace("\n", " ")
         ok = status in expected.split("/")
-        detail = f"identity={identity or '(absent)'} body={body}"
-        log_lines.append(f"{name}\t{expected}\t{status}\t{detail}")
+        log_lines.append(f"{name}\t{expected}\t{status}\t{note}; body={body}")
         rows.append(("SEC", name, expected, status, "PASS" if ok else "FAIL", "evidence/auth-checks.log"))
+
+    # Replay: the same signed request is presented twice inside the window.
+    replay_headers = _sign("sales_01", QUOTE_URL, timestamp=now - 11)
+    first = client.get(QUOTE_URL, headers=replay_headers)
+    second = client.get(QUOTE_URL, headers=dict(replay_headers))
+    replay_ok = first.status_code == 200 and second.status_code == 401
+    log_lines.append(
+        "replayed_signature_401\t401 after first use\t"
+        f"{first.status_code} then {second.status_code}\t{second.text[:100]}"
+    )
+    rows.append(("SEC", "replayed_signature_401", "second call 401", str(second.status_code), "PASS" if replay_ok else "FAIL", "evidence/auth-checks.log"))
 
     bad_context = dict(CONTRACT_CONTEXT)
     bad_context["BadKey"] = "x"
@@ -110,21 +157,57 @@ def probe_security() -> list[tuple[str, str, str, str, str, str]]:
             "evidence/auth-checks.log",
         ))
 
-    os.environ["APP_TRUST_OPERATOR_HEADER"] = "0"
-    try:
-        response = client.get(url, headers={"X-Operator-Id": "sales_01"})
-    finally:
-        os.environ.pop("APP_TRUST_OPERATOR_HEADER", None)
-    ok = response.status_code == 401
-    log_lines.append(f"trust_switch_off_401\t401\t{response.status_code}\t{response.text[:100]}")
-    rows.append((
-        "SEC",
-        "trust_switch_off_401",
-        "401",
-        str(response.status_code),
-        "PASS" if ok else "FAIL",
-        "evidence/auth-checks.log",
-    ))
-
     _write("auth-checks.log", "\n".join(log_lines) + "\n")
+
+    # Signature specific evidence: the check is unconditional and cannot be
+    # switched off, so five distinct 401 paths are asserted here.
+    signature_cases = [
+        ("SIG", "unsigned_identity_401", "401", "no headers"),
+        ("SIG", "identity_without_signature_401", "401", "id only"),
+        ("SIG", "wrong_signature_401", "401", "signed with the wrong secret"),
+        ("SIG", "expired_timestamp_401", "401", "timestamp one hour old"),
+        ("SIG", "replayed_signature_401", "401", "second use of the same signature"),
+    ]
+    # Every value below is the status code observed above, not a literal.
+    sig_actual = {name: actuals.get(name, "n/a") for _, name, _expected, _note in signature_cases}
+    sig_actual["replayed_signature_401"] = str(second.status_code)
+    saved_secret = os.environ.get("APP_OPERATOR_HMAC_SECRET")
+    os.environ.pop("APP_OPERATOR_HMAC_SECRET", None)
+    try:
+        from app.config import load_settings, require_operator_secret
+
+        try:
+            require_operator_secret(load_settings())
+        except RuntimeError:
+            startup_refused = True
+        else:
+            startup_refused = False
+    finally:
+        if saved_secret is not None:
+            os.environ["APP_OPERATOR_HMAC_SECRET"] = saved_secret
+
+    sig_lines = [
+        "SIGNED OPERATOR IDENTITY - HMAC-SHA256 (security-signature.log)",
+        "SIGNATURE_REQUIRED_ALWAYS=True",
+        "canonical = operator_id + \"\\n\" + timestamp + \"\\n\" + METHOD + \"\\n\" + path + \"\\n\" + sha256(body)",
+        "algorithm = HMAC-SHA256(APP_OPERATOR_HMAC_SECRET, canonical), hexadecimal",
+        "window = +/-300s; a signature used once inside the window is rejected (replay)",
+        "missing APP_OPERATOR_HMAC_SECRET => create_app() raises before serving (fail fast)",
+        "",
+        "case\texpected\tactual",
+    ]
+    for _, name, expected, _note in signature_cases:
+        actual = sig_actual[name]
+        sig_lines.append(f"{name}\t{expected}\t{actual}")
+        rows.append(("SIG", name, expected, actual, "PASS" if actual in expected.split("/") else "FAIL", "evidence/security-signature.log"))
+    sig_lines.append(f"missing_secret_fail_fast\tRuntimeError\t{'RuntimeError' if startup_refused else 'no error'}")
+    rows.append((
+        "SIG",
+        "missing_secret_fail_fast",
+        "RuntimeError",
+        "RuntimeError" if startup_refused else "no error",
+        "PASS" if startup_refused else "FAIL",
+        "evidence/security-signature.log",
+    ))
+    _write("security-signature.log", "\n".join(sig_lines) + "\n")
     return rows

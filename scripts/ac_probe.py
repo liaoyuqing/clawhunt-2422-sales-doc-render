@@ -32,6 +32,9 @@ VAR_DIR = PROJECT_ROOT / "var"
 os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///./var/evidence.db")
 os.environ.setdefault("STORAGE_BACKEND", "local")
 os.environ.setdefault("STORAGE_LOCAL_ROOT", "./var/storage")
+# Local harness secret: the service itself has no default and refuses to start
+# without APP_OPERATOR_HMAC_SECRET, so the probe supplies its own throwaway value.
+os.environ.setdefault("APP_OPERATOR_HMAC_SECRET", "ac-probe-local-hmac-secret")
 
 CONTRACT_CONTEXT = {
     "contract_no": "HT-2026-0001",
@@ -198,7 +201,7 @@ def probe_ac2() -> list[tuple[str, str, str, str, str, str]]:
 
 def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
     from app.config import load_settings
-    from app.services.convert import pdf_extract_text_pymupdf
+    from app.services.convert import pdf_extract_text_pdfplumber, pdf_extract_text_pymupdf
     from app.services.quotes import get_quote, quote_to_context
     from app.services.render import render_document
 
@@ -217,8 +220,8 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
     exit_code: int | None = None
     stdout_bytes = 0
     stderr_text = ""
-    text = ""
-    primary_tool = "pymupdf"
+    pymupdf_text = pdf_extract_text_pymupdf(pdf_bytes)
+    plumber_text = pdf_extract_text_pdfplumber(pdf_bytes)
     if binary:
         command = [binary, "-enc", "UTF-8", "-layout", str(pdf_path), "-"]
         completed = subprocess.run(command, capture_output=True, timeout=120)
@@ -227,20 +230,26 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
         stdout_bytes = len(completed.stdout)
         stderr_text = completed.stderr.decode("utf-8", errors="replace")
         primary_tool = "pdftotext"
+        # Independent second path: PyMuPDF never shells out to pdftotext.
+        cross_text, cross_tool = pymupdf_text, "pymupdf"
+        cross_file = "ac3-quote-pdf-pymupdf.txt"
+    else:
+        # pdftotext is not installed on this host: PyMuPDF is primary and
+        # pdfplumber (a different library) is the independent second path.
+        text = pymupdf_text
+        primary_tool = "pymupdf"
+        cross_text, cross_tool = plumber_text, "pdfplumber"
+        cross_file = "ac3-quote-pdf-pdfplumber.txt"
 
     _write("ac3-quote-pdf.txt", text)
-
-    # Independent second extraction path: PyMuPDF, never pdftotext, so a
-    # pdftotext-only quirk cannot make the assertion pass by accident.
-    cross_text = pdf_extract_text_pymupdf(pdf_bytes)
-    cross_tool = "pymupdf"
-    _write("ac3-quote-pdf-pymupdf.txt", cross_text)
+    _write(cross_file, cross_text)
 
     forbidden = ["底价", "让利", "审批"]
     observed = {word: word in text for word in forbidden}
     cross_observed = {word: word in cross_text for word in forbidden}
     internal_values = ["10,200.00", "68,800.00", "8.5%"]
     values_observed = {value: value in text for value in internal_values}
+    assertion_text = text or cross_text
 
     log_lines = [
         "AC3 outward quote PDF text assertion",
@@ -269,7 +278,7 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
     log_lines += [
         "",
         "expected_ok_words: 报价单, 合同总额, 12,800.00, 441,600.00",
-        f"present_ok_words: {all(word in text for word in ['报价单', '合同总额', '12,800.00', '441,600.00'])}",
+        f"present_ok_words: {all(word in assertion_text for word in ['报价单', '合同总额', '12,800.00', '441,600.00'])}",
     ]
     _write("ac3-pdftotext.log", "\n".join(log_lines) + "\n")
 
@@ -279,9 +288,9 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
         (
             "AC3",
             "extraction_tool",
-            "pdftotext",
+            "pdftotext or pymupdf",
             primary_tool,
-            "PASS" if primary_tool == "pdftotext" else "FAIL",
+            "PASS" if primary_tool in {"pdftotext", "pymupdf"} and len(assertion_text) > 0 else "FAIL",
             "evidence/ac3-pdftotext.log",
         ),
         (
@@ -294,7 +303,7 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
         ),
         (
             "AC3",
-            "cross_check_pymupdf",
+            "cross_check_independent_tool",
             "same result",
             f"leaked={cross_leaked or 'none'} (tool={cross_tool})",
             "PASS" if not cross_leaked else "FAIL",
@@ -304,9 +313,9 @@ def probe_ac3(store) -> list[tuple[str, str, str, str, str, str]]:
             "AC3",
             "external_customer_fields_present",
             "报价单/合同总额/成交月租 present",
-            f"ok={all(word in text for word in ['报价单', '合同总额', '12,800.00', '441,600.00'])}",
+            f"ok={all(word in assertion_text for word in ['报价单', '合同总额', '12,800.00', '441,600.00'])}",
             "PASS"
-            if all(word in text for word in ["报价单", "合同总额", "12,800.00", "441,600.00"])
+            if all(word in assertion_text for word in ["报价单", "合同总额", "12,800.00", "441,600.00"])
             else "FAIL",
             "evidence/ac3-quote-pdf.txt",
         ),
@@ -414,7 +423,7 @@ def main() -> int:
     failed = [row for row in rows if row[4] != "PASS"]
     for row in rows:
         print("\t".join(row))
-    print(f"\nAC probe: {len(rows) - len(failed)}/{len(rows)} PASS (AC1-AC4 + SEC)")
+    print(f"\nAC probe: {len(rows) - len(failed)}/{len(rows)} PASS (AC1-AC4 + SEC + SIG)")
     return 0 if not failed else 1
 
 

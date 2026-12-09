@@ -210,11 +210,21 @@ def pdf_extract_text(pdf_bytes: bytes) -> tuple[str, str]:
 
 
 def pdf_extract_text_pymupdf(pdf_bytes: bytes) -> str:
-    """Extract PDF text with PyMuPDF only (used as the independent cross-check)."""
+    """Extract PDF text with PyMuPDF only (independent of pdftotext)."""
     import fitz  # type: ignore import-not-found
 
     with fitz.open(stream=pdf_bytes, filetype="pdf") as document:
         return "\n".join(page.get_text("text") for page in document)
+
+
+def pdf_extract_text_pdfplumber(pdf_bytes: bytes) -> str:
+    """Extract PDF text with pdfplumber only (second independent cross-check)."""
+    import io
+
+    import pdfplumber  # type: ignore import-not-found
+
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as document:
+        return "\n".join(page.extract_text() or "" for page in document.pages).strip()
 
 
 class tempfile_pdf:

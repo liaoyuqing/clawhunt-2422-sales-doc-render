@@ -9,9 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SOFFICE_PROFILE_DIR=/var/lib/salesdocs/lo-profile \
     SOFFICE_PREWARM=1 \
     STORAGE_BACKEND=s3 \
-    PDFTOTEXT_BINARY=/usr/bin/pdftotext \
-    OPERATOR_HEADER_NAME=X-Operator-Id \
-    APP_TRUST_OPERATOR_HEADER=1
+    PDFTOTEXT_BINARY=/usr/bin/pdftotext
+# No operator secret is baked into the image: APP_OPERATOR_HMAC_SECRET must be
+# injected at run time (-e / secret manager). The service exits at startup when
+# it is missing, so a container without it can never serve unauthenticated.
 
 # LibreOffice Writer (headless) is the PDF engine; fonts-noto-cjk is required or
 # Chinese text renders as boxes; poppler-utils provides pdftotext for the AC3

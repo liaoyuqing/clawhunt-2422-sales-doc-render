@@ -1,0 +1,14 @@
+SIGNED OPERATOR IDENTITY - HMAC-SHA256 (security-signature.log)
+SIGNATURE_REQUIRED_ALWAYS=True
+canonical = operator_id + "\n" + timestamp + "\n" + METHOD + "\n" + path + "\n" + sha256(body)
+algorithm = HMAC-SHA256(APP_OPERATOR_HMAC_SECRET, canonical), hexadecimal
+window = +/-300s; a signature used once inside the window is rejected (replay)
+missing APP_OPERATOR_HMAC_SECRET => create_app() raises before serving (fail fast)
+
+case	expected	actual
+unsigned_identity_401	401	401
+identity_without_signature_401	401	401
+wrong_signature_401	401	401
+expired_timestamp_401	401	401
+replayed_signature_401	401	401
+missing_secret_fail_fast	RuntimeError	RuntimeError
