@@ -29,7 +29,7 @@
   "max_seconds": 2.4438,
   "mean_seconds": 2.1421,
   "threshold_seconds": 5.0,
-  "soffice_binary": "C:\\Program Files\\LibreOffice\\program\\soffice.com",
+  "soffice_binary": "soffice.com (auto-detected)",
   "measured_at": "2026-12-09T13:01:47+0800",
   "p95_pass": true
 }

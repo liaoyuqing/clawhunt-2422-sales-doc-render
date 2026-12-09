@@ -233,6 +233,8 @@ python -m pytest -v > evidence/pytest.log 2>&1   # 或 python scripts/run_tests.
 105 passed in 117.34s (0:01:57)
 ```
 
+证据日志已做脱敏：本机绝对路径替换为 `%USERPROFILE%` / `%PROJECT_ROOT%`，`JAVA_HOME` 与环境细节置为 `<redacted>`，`render-timings.json` 的 `soffice_binary` 记为 `soffice.com (auto-detected)`，不影响任何计时值。
+
 其中 `test_operator_auth.py` 34 项覆盖签名缺失/格式/过期/重放/越权与 401/403/422 全部分支；
 `test_perf.py` 为 AC4 的 20 次渲染用例（单条最慢，约 60 秒）。
 

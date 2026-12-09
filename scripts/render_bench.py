@@ -66,7 +66,7 @@ def run_benchmark(samples: int = SAMPLES, session=None, store=None) -> dict:
         "max_seconds": round(max(durations), 4),
         "mean_seconds": round(statistics.fmean(durations), 4),
         "threshold_seconds": THRESHOLD_SECONDS,
-        "soffice_binary": load_settings().soffice_binary,
+        "soffice_binary": Path(load_settings().soffice_binary).name + " (auto-detected)",
         "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "p95_pass": p95 < THRESHOLD_SECONDS,
     }
